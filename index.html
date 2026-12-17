@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#2d5a43" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우리 집 환경 맞춤 물주기 (80종 + 알람)</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --card: #ffffff;
+      --primary: #2d5a43;
+      --primary-light: #e6efe9;
+      --text: #2c2f2d;
+      --muted: #6b726e;
+      --danger: #c94a4a;
+      --danger-bg: #fdecec;
+      --warn: #c77d24;
+      --warn-bg: #fff5e5;
+      --border: #e2ddd3;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      padding-bottom: 64px;
+    }
+    .container { max-width: 480px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 14px; padding-top: 6px; }
+    header h1 { font-size: 1.38rem; color: var(--primary); margin-bottom: 4px; }
+    header p { font-size: 0.85rem; color: var(--muted); }
+
+    .toast {
+      position: sticky;
+      top: 8px;
+      z-index: 20;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      display: none;
+    }
+    .toast.show { display: block; }
+
+    .alarm-banner {
+      background: #fff3db;
+      border: 1px solid #f0c987;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .alarm-banner.show { display: block; }
+    .alarm-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #8c4f09;
+      margin-bottom: 6px;
+    }
+    .alarm-plants {
+      font-size: 0.85rem;
+      color: #4a3516;
+      margin-bottom: 10px;
+    }
+    .alarm-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-alarm-ring {
+      flex: 1;
+      padding: 9px 10px;
+      background: #c77d24;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-alarm-perm {
+      padding: 9px 12px;
+      background: #ffffff;
+      color: #8c4f09;
+      border: 1px solid #e0b772;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    }
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .badge-info {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .env-group { margin-bottom: 12px; }
+    .env-group:last-child { margin-bottom: 0; }
+    .env-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+    .env-options { display: flex; flex-wrap: wrap; gap: 6px; }
+    .env-btn {
+      flex: 1;
+      min-width: calc(33% - 6px);
+      padding: 9px 6px;
+      font-size: 0.8rem;
+      border: 1px solid var(--border);
+      background: #faf9f6;
+      color: var(--text);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .env-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .search-box { margin-bottom: 10px; }
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      background: #faf9f6;
+    }
+    input:focus { outline: none; border-color: var(--primary); background: #fff; }
+    .search-results {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .chip {
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #faf9f6;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .chip:hover, .chip.selected {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .btn-toggle-all {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 2px;
+      margin-bottom: 10px;
+      text-decoration: underline;
+    }
+
+    .preview-box {
+      background: #f7f5f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: #4a4f4c;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .preview-box.show { display: block; }
+    .preview-box strong { color: var(--primary); }
+
+    .form-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .btn-add {
+      width: 100%;
+      padding: 12px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .plant-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    }
+    .plant-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+    .plant-name { font-size: 1.12rem; font-weight: 700; }
+    .status-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .status-ok { background: var(--primary-light); color: var(--primary); }
+    .status-today { background: var(--warn-bg); color: var(--warn); }
+    .status-overdue { background: var(--danger-bg); color: var(--danger); }
+
+    .plant-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; }
+    .plant-info {
+      font-size: 0.82rem;
+      background: #f7f5f0;
+      padding: 9px 11px;
+      border-radius: 8px;
+      color: #4a4f4c;
+      margin-bottom: 12px;
+    }
+    .plant-info div { margin-bottom: 3px; }
+    .plant-info div:last-child { margin-bottom: 0; }
+
+    .plant-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-water {
+      flex: 1.3;
+      padding: 10px 8px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-cal {
+      flex: 1;
+      padding: 10px 8px;
+      background: #e6efe9;
+      color: var(--primary);
+      border: 1px solid #c5d8cc;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-repot {
+      flex: 1;
+      padding: 10px 8px;
+      background: #e9e4d8;
+      color: #3f4441;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-del {
+      padding: 10px 12px;
+      background: #f2efe9;
+      color: var(--muted);
+      border: none;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .tip-box {
+      font-size: 0.8rem;
+      color: var(--warn);
+      background: var(--warn-bg);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🌿 우리 집 환경 맞춤 물주기</h1>
+      <p>물주기 알람 · 캘린더 일정 저장 · 입문~매니아 80종</p>
+    </header>
+
+    <div class="toast" id="toastBox"></div>
+
+    <div class="alarm-banner" id="alarmBanner">
+      <div class="alarm-title">🔔 오늘 물 줄 식물이 있어요!</div>
+      <div class="alarm-plants" id="alarmPlantsText"></div>
+      <div class="alarm-btns">
+        <button type="button" class="btn-alarm-ring" id="ringAlarmBtn">🔊 알람 소리·진동 울리기</button>
+        <button type="button" class="btn-alarm-perm" id="permAlarmBtn">브라우저 알림 켜기</button>
+      </div>
+    </div>
+
+    <div class="tip-box">
+      <strong>과습 주의:</strong> 예정일이 되어도 <strong>겉흙(손가락 한 마디)</strong>이 축축하면 물을 1~2일 더 미루세요!
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>1. 우리 집 환경 · 계절 설정</span>
+        <span class="badge-info" id="envOffsetBadge">보정 +0일</span>
+      </div>
+
+      <div class="env-group">
+        <span class="env-label">계절 (온도)</span>
+        <div class="env-options" id="seasonOptions">
+          <button type="button" class="env-btn" data-val="0">여름·장마 (+0일)</button>
+          <button type="button" class="env-btn" data-val="1">봄·가을 (+1일)</button>
+          <button type="button" class="env-btn" data-val="3">겨울·저온 (+3일)</button>
+        </div>
+      </div>
+
+      <div class="env-group">
+        <span class="env-label">햇빛 조건</span>
+        <div class="env-options" id="lightOptions">
+          <button type="button" class="env-btn" data-val="0">남향 직광 (+0일)</button>
+          <button type="button" class="env-btn" data-val="1">동·서향 (+1일)</button>
+          <button type="button" class="env-btn" data-val="2">북향·반그늘 (+2일)</button>
+          <button type="button" class="env-btn" data-val="1">식물등 (+1일)</button>
+        </div>
+      </div>
+
+      <div class="env-group">
+        <span class="env-label">통풍 (바람)</span>
+        <div class="env-options" id="windOptions">
+          <button type="button" class="env-btn" data-val="0">창문 자주 엶 (+0일)</button>
+          <button type="button" class="env-btn" data-val="1">보통 (+1일)</button>
+          <button type="button" class="env-btn" data-val="2">거의 안 됨 (+2일)</button>
+        </div>
+      </div>
+
+      <div class="env-group">
+        <span class="env-label">화분 재질</span>
+        <div class="env-options" id="potOptions">
+          <button type="button" class="env-btn" data-val="0">토분 (+0일)</button>
+          <button type="button" class="env-btn" data-val="1">플라스틱·도자기 (+1일)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>2. 식물 검색해서 추가</span>
+        <span class="badge-info" id="dbCountBadge">총 80종</span>
+      </div>
+      <div class="search-box">
+        <input type="text" id="plantSearch" placeholder="식물 검색 (예: 알보, 버킨, 율마, 문샤인, 유칼립투스)" />
+      </div>
+      <div class="search-results" id="searchResults"></div>
+      <button type="button" class="btn-toggle-all" id="toggleAllBtn">전체 80종 모두 보기</button>
+
+      <div class="preview-box" id="selectedPreview"></div>
+
+      <div class="form-row">
+        <input type="text" id="plantName" placeholder="직접 입력 또는 위에서 선택" />
+        <input type="number" id="baseDays" placeholder="기본 주기(일)" min="1" max="90" style="max-width: 115px;" />
+      </div>
+      <button type="button" class="btn-add" id="addPlantBtn">+ 내 식물 목록에 추가하기</button>
+    </div>
+
+    <div id="plantList"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "eco_plant_app_v7";
+
+    const PLANT_DB = [
+      { name: "몬스테라", baseDays: 7, repot: "1~2년마다 (봄/가을)", trait: "반음지에서도 잘 크는 편. 잎이 크고 과습에 약하므로 겉흙이 마른 뒤 관수." },
+      { name: "스킨답서스", baseDays: 7, repot: "1~2년마다", trait: "어두운 실내에서도 매우 강함. 수경재배도 잘 되며 잎이 살짝 처질 때 물을 주면 안전." },
+      { name: "스투키", baseDays: 25, repot: "2~3년마다", trait: "물을 거의 안 줘도 잘 버티는 대표 식물. 물을 자주 주면 뿌리가 쉽게 썩음." },
+      { name: "산세베리아", baseDays: 21, repot: "2~3년마다", trait: "음지·건조에 강하고 공기정화 효과가 좋음. 겨울철에는 한 달에 1번 이하로 관수." },
+      { name: "인도고무나무", baseDays: 10, repot: "2년마다 (봄)", trait: "반양지~반음지 적응력이 좋음. 과습 시 잎이 누렇게 떨어지므로 속흙까지 마른 뒤 물주기." },
+      { name: "금전수", baseDays: 20, repot: "2~3년마다", trait: "줄기에 수분을 저장해 매우 튼튼함. 해가 덜 드는 집에서는 3~4주 간격도 충분." },
+      { name: "아레카야자", baseDays: 5, repot: "1~2년마다", trait: "가습 효과가 좋음. 통풍이 부족하면 잎 끝이 갈변하므로 바람과 습도 관리가 중요." },
+      { name: "테이블야자", baseDays: 7, repot: "1~2년마다", trait: "작고 아담해 책상·선반에 적합. 밝은 그늘에서 잘 자라며 과습만 피하면 순함." },
+      { name: "여인초", baseDays: 10, repot: "2년마다", trait: "큰 잎이 멋스럽고 반그늘에서도 적응. 겉흙이 3~4cm 이상 마르면 듬뿍 관수." },
+      { name: "아이비", baseDays: 6, repot: "1년마다", trait: "반음지 적응력이 뛰어나고 늘어지게 키우기 좋음. 통풍이 약하면 응애에 주의." },
+      { name: "스파티필름", baseDays: 6, repot: "1~2년마다", trait: "반음지에서도 꽃을 잘 피우고 물이 부족하면 잎이 축 처져 신호를 줌." },
+      { name: "안시리움", baseDays: 7, repot: "1~2년마다", trait: "광택 있는 꽃(불꽃포엽)이 오래감. 통풍이 잘 되는 배합토에서 과습 없이 관리." },
+      { name: "뱅갈고무나무", baseDays: 9, repot: "2년마다 (봄)", trait: "밝은 간접광을 좋아하지만 반그늘에서도 적응. 잎 먼지를 닦아주면 광합성에 도움." },
+      { name: "떡갈고무나무", baseDays: 9, repot: "2년마다 (봄)", trait: "넓은 잎이 멋스럽지만 빛·통풍 변화에 민감. 흙이 충분히 마른 뒤 관수." },
+      { name: "해피트리", baseDays: 8, repot: "2년마다", trait: "실내 인테리어용으로 인기가 많음. 통풍이 약하고 물이 고이면 잎이 검게 변하며 떨어짐." },
+      { name: "녹보수", baseDays: 9, repot: "2년마다", trait: "목질화된 줄기와 반짝이는 잎이 특징. 과습에 약하므로 겉흙이 마른 뒤 물주기." },
+      { name: "파키라", baseDays: 14, repot: "2년마다", trait: "굵은 줄기에 수분을 저장해 과습에 매우 취약. 겉흙이 깊게 마른 뒤 관수." },
+      { name: "올리브나무", baseDays: 7, repot: "2년마다 (봄)", trait: "햇빛과 통풍을 매우 좋아함. 실내 그늘에서는 웃자라거나 잎이 마를 수 있어 물 조절 필수." },
+      { name: "드라세나 마지나타", baseDays: 10, repot: "2년마다", trait: "건조에 강하고 수형이 슬림함. 빛이 적은 실내에서도 잘 버티는 편." },
+      { name: "드라세나 콤팩타", baseDays: 12, repot: "2~3년마다", trait: "성장이 느리고 어두운 실내에서도 튼튼함. 물을 자주 주면 뿌리 썩음 주의." },
+      { name: "디펜바키아", baseDays: 7, repot: "1~2년마다", trait: "반음지에서도 잘 자라며 잎이 넓음. 수액에 자극 성분이 있으니 취급 시 주의." },
+      { name: "크로톤", baseDays: 6, repot: "1~2년마다", trait: "화려한 잎색이 특징. 햇빛이 부족하면 색이 흐려질 수 있고 과습 시 잎이 떨어짐." },
+      { name: "페페로미아", baseDays: 10, repot: "1~2년마다", trait: "잎에 수분을 머금어 건조에 비교적 강함. 흙이 푹 젖은 상태가 오래가지 않게 관리." },
+      { name: "호야", baseDays: 14, repot: "2~3년마다", trait: "두꺼운 잎에 수분을 저장함. 화분이 꽉 찰 때 꽃을 잘 피워 잦은 분갈이는 불필요." },
+      { name: "필로덴드론", baseDays: 8, repot: "1~2년마다", trait: "형광등 아래에서도 잘 버티는 순한 식물. 물 빠짐이 좋은 배합토 사용 추천." },
+      { name: "칼라데아", baseDays: 5, repot: "1~2년마다", trait: "반음지를 좋아하고 습도를 선호함. 수돗물은 하루 받아 두었다가 주는 것이 좋음." },
+      { name: "알로카시아", baseDays: 6, repot: "1~2년마다", trait: "잎 무늬가 매력적이지만 과습과 저온에 약함. 겉흙이 마를 때 관수하고 바람을 살려주세요." },
+      { name: "마란타", baseDays: 6, repot: "1~2년마다", trait: "밤이면 잎이 접히는 특징이 있음. 반음지와 적당한 습도를 좋아함." },
+      { name: "베고니아", baseDays: 6, repot: "1년마다", trait: "화려한 잎 무늬가 특징. 잎에 물이 닿지 않게 저면관수하거나 흙에만 물주기." },
+      { name: "셀로움", baseDays: 8, repot: "2년마다", trait: "깊게 갈라진 잎이 시원한 느낌. 겉흙이 마르면 듬뿍 주고 통풍을 챙겨주세요." },
+      { name: "콩고", baseDays: 8, repot: "1~2년마다", trait: "잎이 크고 관리가 쉬운 필로덴드론 계열. 반그늘에서도 무난하게 성장." },
+      { name: "폴리샤스", baseDays: 9, repot: "2년마다", trait: "분재 같은 수형이 매력적. 과습과 찬바람에 약하니 실내 따뜻한 곳에 배치." },
+      { name: "아라리아", baseDays: 8, repot: "1~2년마다", trait: "별 모양 잎이 귀여움. 밝은 간접광을 좋아하고 흙이 마르면 관수." },
+      { name: "콜레우스", baseDays: 4, repot: "1년마다", trait: "잎 색이 화려하고 성장 속도가 빠름. 물이 부족하면 쉽게 처짐." },
+      { name: "트라데스칸티아", baseDays: 6, repot: "1년마다", trait: "덩굴로 빠르게 자라며 삽목이 쉬움. 흙이 마르면 관수하고 밝은 곳에 두면 색이 선명." },
+      { name: "에피스키아", baseDays: 5, repot: "1년마다", trait: "벨벳 잎과 작은 꽃이 매력적. 높은 습도와 간접광을 선호." },
+      { name: "문샤인", baseDays: 22, repot: "2~3년마다", trait: "은빛 녹색이 아름다운 산세베리아 계열. 음지와 건조에 매우 강함." },
+      { name: "보스턴고사리", baseDays: 4, repot: "1~2년마다", trait: "수분을 좋아해 겉흙이 마르기 전에 관수. 통풍이 부족하면 잎이 갈변할 수 있음." },
+      { name: "아스파라거스", baseDays: 5, repot: "1~2년마다", trait: "가는 잎이 매력적이며 반음지 적응력이 좋음. 흙이 완전히 마르지 않게 관리." },
+      { name: "아디안텀", baseDays: 4, repot: "1년마다", trait: "잎이 얇아 건조에 매우 약함. 겉흙이 촉촉한 상태를 유지하되 물 고임은 피하기." },
+      { name: "박쥐란", baseDays: 7, repot: "2~3년마다 (수태 교체)", trait: "수태(이끼)가 바짝 마른 뒤 흠뻑 불려 관수. 통풍이 중요함." },
+      { name: "로즈마리", baseDays: 5, repot: "1년마다", trait: "향긋한 허브로 바람과 빛을 좋아함. 통풍이 부족하면 잎 끝이 마르거나 흰가루병 주의." },
+      { name: "바질", baseDays: 3, repot: "1년마다", trait: "물과 빛을 매우 좋아함. 겉흙이 마르기 시작하면 바로 듬뿍 관수." },
+      { name: "민트", baseDays: 3, repot: "1년마다", trait: "성장이 빠르고 수분 요구량이 높음. 물이 부족하면 금방 시듦." },
+      { name: "유칼립투스", baseDays: 4, repot: "1~2년마다", trait: "은은한 향이 매력적이지만 물 마름과 통풍 부족에 매우 민감." },
+      { name: "율마", baseDays: 3, repot: "1~2년마다", trait: "햇빛과 통풍이 필수. 흙이 바짝 마르면 갈변하므로 겉흙이 마르기 전에 관수." },
+      { name: "구문초", baseDays: 5, repot: "1~2년마다", trait: "모기 퇴치 식물로 유명. 햇빛과 바람이 좋은 창가에서 겉흙이 마르면 관수." },
+      { name: "라벤더", baseDays: 6, repot: "1~2년마다", trait: "건조하고 서늘한 환경 선호. 과습과 고온다습한 실내에서는 뿌리 썩음 주의." },
+      { name: "제라늄", baseDays: 6, repot: "1~2년마다", trait: "꽃을 오래 볼 수 있는 인기 식물. 과습에 약하므로 겉흙이 마른 뒤 관수." },
+      { name: "카랑코에", baseDays: 12, repot: "1~2년마다", trait: "잎이 두꺼워 건조에 강함. 물을 자주 주면 뿌리가 무르기 쉬움." },
+      { name: "시클라멘", baseDays: 5, repot: "1년마다", trait: "서늘한 실내를 좋아함. 구근에 물이 닿지 않게 저면관수 추천." },
+      { name: "군자란", baseDays: 10, repot: "2~3년마다", trait: "반그늘에서도 잘 자라며 뿌리가 굵어 건조에 강함. 과습만 주의." },
+      { name: "동백나무", baseDays: 5, repot: "2년마다", trait: "겨울~봄에 꽃을 피움. 꽃봉오리가 맺힐 때 물 마름에 주의." },
+      { name: "호접란", baseDays: 10, repot: "2년마다 (바크/수태)", trait: "뿌리가 초록색에서 은회색으로 마를 때 관수. 통풍과 간접광 선호." },
+      { name: "수국", baseDays: 3, repot: "1~2년마다", trait: "물을 매우 좋아하는 편. 흙이 마르면 잎이 처지므로 빠르게 수분 보충." },
+      { name: "리톱스", baseDays: 21, repot: "2년마다", trait: "돌처럼 생긴 다육식물. 물이 많으면 쉽게 무르므로 완전히 마른 뒤 소량만 관수." },
+      { name: "하월시아", baseDays: 14, repot: "2년마다", trait: "다른 다육식물에 비해 반그늘에서도 잘 적응함. 과습만 피하면 키우기 수월." },
+      { name: "에케베리아", baseDays: 12, repot: "1~2년마다", trait: "장미꽃 모양 다육식물. 빛이 부족하면 웃자라므로 흙이 마른 뒤에만 물주기." },
+      { name: "용신목", baseDays: 20, repot: "2~3년마다", trait: "선인장 계열로 건조에 매우 강함. 물은 듬뿍 주되 다음 물주기까지 흙을 푹 말려주세요." },
+      { name: "염좌", baseDays: 14, repot: "2년마다", trait: "통통한 잎을 가진 다육식물. 과습 시 잎이 물러 떨어지므로 건조하게 관리." },
+      { name: "귀면각", baseDays: 22, repot: "2~3년마다", trait: "인테리어 대형 선인장. 흙이 완전히 말랐을 때 관수하고 겨울에는 단수 수준으로 관리." },
+      { name: "세네시오(콩란)", baseDays: 14, repot: "1~2년마다", trait: "동그란 알이 주렁주렁 달린 다육식물. 흙이 완전히 마르고 알이 살짝 쭈글할 때 관수." },
+      { name: "알부카", baseDays: 10, repot: "1~2년마다", trait: "잎이 동그랗게 말리는 구근 식물. 구근 썩음을 막기 위해 배수와 통풍이 중요." },
+      { name: "파키포디움", baseDays: 14, repot: "2~3년마다", trait: "아프리카 괴근식물. 성장기(봄~가을)엔 흙이 마르면 관수, 겨울 휴면기엔 물주기 중단." },
+      { name: "스테파니아", baseDays: 12, repot: "2년마다", trait: "동그란 구근에서 잎이 올라오는 희귀식물. 구근이 썩지 않게 배수와 통풍 필수." },
+      { name: "아데니움(사막의장미)", baseDays: 14, repot: "2년마다", trait: "굵은 줄기에 수분을 저장함. 직광과 건조를 좋아하며 과습 시 줄기가 물러짐." },
+      { name: "몬스테라 알보", baseDays: 8, repot: "1~2년마다", trait: "흰 무늬가 있는 희귀종. 무늬 부분은 엽록소가 없어 타기 쉽고 과습에 매우 민감." },
+      { name: "몬스테라 타이콘", baseDays: 9, repot: "1~2년마다", trait: "크림색 무늬가 특징. 일반 몬스테라보다 과습에 취약해 배합토(바크·펄라이트) 필수." },
+      { name: "몬스테라 아단소니", baseDays: 7, repot: "1~2년마다", trait: "구멍이 촘촘한 덩굴형. 통풍을 좋아하며 겉흙이 마르면 관수." },
+      { name: "무늬 아단소니", baseDays: 8, repot: "1~2년마다", trait: "무늬가 들어간 희귀 아단소니. 밝은 간접광과 통기성 좋은 배합토가 핵심." },
+      { name: "필로덴드론 핑크프린세스", baseDays: 8, repot: "1~2년마다", trait: "분홍 무늬가 매력적인 매니아 인기종. 밝은 간접광과 높은 습도를 선호." },
+      { name: "필로덴드론 버킨", baseDays: 8, repot: "1~2년마다", trait: "흰 줄무늬가 세련된 인기종. 과습 시 무늬가 녹아내리듯 변하므로 속흙 건조 확인." },
+      { name: "필로덴드론 베로코섬", baseDays: 6, repot: "1년마다", trait: "벨벳 잎맥이 특징. 습도·통풍을 좋아하지만 흙은 과습되지 않게 가볍게 배합." },
+      { name: "필로덴드론 글로리오섬", baseDays: 8, repot: "1~2년마다", trait: "기어가며 자라는 벨벳 잎 희귀종. 생장점이 흙에 묻히지 않게 관리하고 과습 주의." },
+      { name: "안스리움 클라리네르비움", baseDays: 7, repot: "1~2년마다", trait: "하트 모양 벨벳 잎. 뿌리가 통기를 좋아하므로 거친 배합토와 통풍이 핵심." },
+      { name: "안스리움 워로퀘아넘", baseDays: 6, repot: "1년마다", trait: "긴 잎이 특징인 고급 희귀종. 높은 습도와 원활한 바람이 모두 필요." },
+      { name: "알로카시아 프라이덱", baseDays: 7, repot: "1년마다", trait: "진녹색 벨벳 잎에 흰 잎맥. 구근 썩음을 막기 위해 겉흙이 마르면 관수." },
+      { name: "알로카시아 블랙벨벳", baseDays: 8, repot: "1년마다", trait: "어둡고 도톰한 벨벳 잎. 과습에 매우 취약하니 흙이 깊게 마른 뒤 소량씩 관수." },
+      { name: "알로카시아 바리에가타", baseDays: 7, repot: "1년마다", trait: "무늬가 들어간 희귀 알로카시아. 빛·바람·배수 3박자가 맞아야 무늬가 선명함." },
+      { name: "무늬 스킨답서스", baseDays: 8, repot: "1~2년마다", trait: "엔조이·만줄라 등 무늬종. 녹색 부분이 적어 일반 스킨답서스보다 물을 살짝 적게 주기." }
+    ];
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove("show"), 2200);
+    }
+
+    function playAlarmSoundAndVibrate() {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate([200, 120, 200]);
+        }
+      } catch (e) {}
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.15);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.16);
+          osc.stop(ctx.currentTime + idx * 0.16 + 0.16);
+        });
+      } catch (e) {}
+    }
+
+    async function requestBrowserNotification(dueNames) {
+      if (!("Notification" in window)) {
+        showToast("이 브라우저는 시스템 알림을 지원하지 않아요. 캘린더 저장을 활용해 보세요!");
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === "granted") {
+          new Notification("🌿 오늘 물 줄 식물 알림", {
+            body: `${dueNames.join(", ")} 물 줄 날이에요! 겉흙을 확인해 주세요.`
+          });
+          showToast("브라우저 알림 권한이 켜졌어요 🔔");
+        } else {
+          showToast("알림이 차단되어 있어요. '📅 폰 일정 저장'을 눌러보세요!");
+        }
+      } catch (e) {
+        showToast("알림 권한 요청에 실패했어요.");
+      }
+    }
+
+    function downloadCalendarReminder(plantName, nextDateStr) {
+      const compactDate = nextDateStr.replace(/-/g, "");
+      const uid = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}@plantcare`;
+      const icsContent = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Environment Plant Care//KO",
+        "BEGIN:VEVENT",
+        `UID:${uid}`,
+        `DTSTAMP:${compactDate}T090000`,
+        `DTSTART;VALUE=DATE:${compactDate}`,
+        `SUMMARY:🌿 ${plantName} 물 주는 날`,
+        `DESCRIPTION:겉흙(손가락 한 마디)이 말랐는지 확인하고 물을 주세요.`,
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+
+      const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${plantName}_물주기_${nextDateStr}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`${plantName} (${nextDateStr}) 일정 파일을 받았어요 📅`);
+    }
+
+    const todayStr = () => {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      return d.toISOString().split("T")[0];
+    };
+
+    const daysBetween = (dateStr) => {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + "T00:00:00");
+      return Math.round((now - target) / (1000 * 60 * 60 * 24));
+    };
+
+    const addDays = (dateStr, days) => {
+      const d = new Date(dateStr + "T00:00:00");
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split("T")[0];
+    };
+
+    const getAutoSeasonVal = () => {
+      const m = new Date().getMonth() + 1;
+      if (m === 12 || m <= 2) return 3;
+      if (m >= 6 && m <= 8) return 0;
+      return 1;
+    };
+
+    const defaultState = {
+      env: { season: getAutoSeasonVal(), light: 2, wind: 2, pot: 1 },
+      plants: [
+        {
+          id: 1,
+          name: "스킨답서스",
+          baseDays: 7,
+          repot: "1~2년마다",
+          trait: "어두운 실내에서도 매우 강함. 수경재배도 잘 되며 잎이 살짝 처질 때 물을 주면 안전.",
+          lastWatered: addDays(todayStr(), -10),
+          lastRepotted: null
+        }
+      ]
+    };
+
+    let state = loadState();
+    let selectedPlantInfo = null;
+    let showAllPlants = false;
+    let currentDuePlantNames = [];
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.env && typeof parsed.env.season === "undefined") {
+            parsed.env.season = getAutoSeasonVal();
+          }
+          return parsed;
+        }
+      } catch (e) {}
+      return defaultState;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getEnvOffset() {
+      return state.env.season + state.env.light + state.env.wind + state.env.pot;
+    }
+
+    function renderEnvButtons() {
+      const offset = getEnvOffset();
+      document.getElementById("envOffsetBadge").textContent = `보정 +${offset}일`;
+
+      ["season", "light", "wind", "pot"].forEach((key) => {
+        const container = document.getElementById(`${key}Options`);
+        container.querySelectorAll(".env-btn").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.val) === state.env[key]);
+        });
+      });
+    }
+
+    function renderSearchResults(keyword = "") {
+      const box = document.getElementById("searchResults");
+      const toggleBtn = document.getElementById("toggleAllBtn");
+      const q = keyword.trim().toLowerCase();
+
+      const filtered = PLANT_DB.filter((p) => p.name.toLowerCase().includes(q));
+
+      if (filtered.length === 0) {
+        box.innerHTML = `<span style="font-size:0.8rem;color:var(--muted);">일치하는 식물이 없어요. 아래에 직접 입력해 추가할 수 있습니다!</span>`;
+        toggleBtn.style.display = "none";
+        return;
+      }
+
+      const listToShow = (q || showAllPlants) ? filtered : filtered.slice(0, 12);
+
+      box.innerHTML = listToShow.map((p) => `
+        <button type="button" class="chip ${selectedPlantInfo && selectedPlantInfo.name === p.name ? 'selected' : ''}"
+          data-plant-name="${p.name}">
+          ${p.name}
+        </button>
+      `).join("");
+
+      if (q) {
+        toggleBtn.style.display = "none";
+      } else {
+        toggleBtn.style.display = "inline-block";
+        toggleBtn.textContent = showAllPlants ? "입문자 핵심 12종만 간단히 보기" : `전체 ${PLANT_DB.length}종 모두 보기`;
+      }
+    }
+
+    function selectPreset(name) {
+      const found = PLANT_DB.find((p) => p.name === name);
+      if (!found) return;
+      selectedPlantInfo = found;
+      document.getElementById("plantName").value = found.name;
+      document.getElementById("baseDays").value = found.baseDays;
+
+      const offset = getEnvOffset();
+      const preview = document.getElementById("selectedPreview");
+      preview.classList.add("show");
+      preview.innerHTML = `
+        <div><strong>${found.name}</strong> 선택됨</div>
+        <div>• 기본 물주기: <strong>${found.baseDays}일</strong> → 우리 집 환경·계절 권장: <strong>${found.baseDays + offset}일마다</strong></div>
+        <div>• 분갈이(흙 교체): <strong>${found.repot}</strong></div>
+        <div>• 특징: ${found.trait}</div>
+      `;
+      renderSearchResults(document.getElementById("plantSearch").value);
+    }
+
+    function renderAlarmBanner(dueList) {
+      const banner = document.getElementById("alarmBanner");
+      const textEl = document.getElementById("alarmPlantsText");
+      currentDuePlantNames = dueList.map((item) => item.name);
+
+      if (dueList.length === 0) {
+        banner.classList.remove("show");
+        return;
+      }
+
+      banner.classList.add("show");
+      textEl.innerHTML = dueList
+        .map((item) => `• <strong>${item.name}</strong> (${item.label})`)
+        .join("<br>");
+    }
+
+    function renderPlants() {
+      const list = document.getElementById("plantList");
+      const offset = getEnvOffset();
+
+      if (state.plants.length === 0) {
+        renderAlarmBanner([]);
+        list.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">등록된 식물이 없습니다. 위에서 검색해 추가해 보세요!</div>`;
+        return;
+      }
+
+      const dueList = [];
+
+      list.innerHTML = state.plants.map((p) => {
+        const adjustedDays = p.baseDays + offset;
+        const passed = daysBetween(p.lastWatered);
+        const remain = adjustedDays - passed;
+        const nextDate = addDays(p.lastWatered, adjustedDays);
+
+        let badgeClass = "status-ok";
+        let badgeText = `D-${remain} 남음`;
+        if (remain === 0) {
+          badgeClass = "status-today";
+          badgeText = "오늘 물 줄 날";
+          dueList.push({ name: p.name, label: "오늘 물 줄 날" });
+        } else if (remain < 0) {
+          badgeClass = "status-overdue";
+          badgeText = `${Math.abs(remain)}일 지남`;
+          dueList.push({ name: p.name, label: `${Math.abs(remain)}일 지남` });
+        }
+
+        const repotText = p.lastRepotted
+          ? `${p.lastRepotted} (${daysBetween(p.lastRepotted)}일 지남)`
+          : "아직 기록 없음";
+
+        return `
+          <div class="plant-card">
+            <div class="plant-top">
+              <div class="plant-name">🌱 ${p.name}</div>
+              <span class="status-badge ${badgeClass}">${badgeText}</span>
+            </div>
+            <div class="plant-meta">
+              마지막 물 준 날: <strong>${p.lastWatered}</strong> · 다음 예정: <strong>${nextDate}</strong>
+            </div>
+            <div class="plant-info">
+              <div>💧 <strong>권장 물주기:</strong> 기본 ${p.baseDays}일 + 환경·계절 보정 ${offset}일 = <strong>${adjustedDays}일마다</strong></div>
+              <div>🪴 <strong>분갈이 주기:</strong> ${p.repot || "1~2년마다 (봄/가을 권장)"}</div>
+              <div>📅 <strong>최근 분갈이:</strong> ${repotText}</div>
+              <div>📝 <strong>특징:</strong> ${p.trait || "직접 등록한 식물입니다. 겉흙 상태를 확인하고 물을 주세요."}</div>
+            </div>
+            <div class="plant-actions">
+              <button type="button" class="btn-water" data-action="water" data-id="${p.id}">💧 물 줬어요</button>
+              <button type="button" class="btn-cal" data-action="cal" data-id="${p.id}" data-next="${nextDate}">📅 폰 일정 저장</button>
+              <button type="button" class="btn-repot" data-action="repot" data-id="${p.id}">🪴 분갈이 완료</button>
+              <button type="button" class="btn-del" data-action="delete" data-id="${p.id}">삭제</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      renderAlarmBanner(dueList);
+    }
+
+    function bindEvents() {
+      document.getElementById("ringAlarmBtn").addEventListener("click", () => {
+        playAlarmSoundAndVibrate();
+        showToast("물주기 알람을 울렸어요 🔔");
+      });
+
+      document.getElementById("permAlarmBtn").addEventListener("click", () => {
+        requestBrowserNotification(currentDuePlantNames);
+      });
+
+      ["season", "light", "wind", "pot"].forEach((key) => {
+        const container = document.getElementById(`${key}Options`);
+        container.addEventListener("click", (e) => {
+          const btn = e.target.closest(".env-btn");
+          if (!btn) return;
+          state.env[key] = Number(btn.dataset.val);
+          saveState();
+          renderEnvButtons();
+          if (selectedPlantInfo) selectPreset(selectedPlantInfo.name);
+          renderPlants();
+          showToast("환경 설정이 반영되었어요");
+        });
+      });
+
+      document.getElementById("searchResults").addEventListener("click", (e) => {
+        const chip = e.target.closest("[data-plant-name]");
+        if (!chip) return;
+        selectPreset(chip.dataset.plantName);
+      });
+
+      document.getElementById("plantList").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const id = Number(btn.dataset.id);
+        const action = btn.dataset.action;
+        const targetPlant = state.plants.find((p) => p.id === id);
+
+        if (action === "water") {
+          state.plants = state.plants.map((p) =>
+            p.id === id ? { ...p, lastWatered: todayStr() } : p
+          );
+          saveState();
+          renderPlants();
+          showToast("오늘 물 준 날짜로 기록했어요 💧");
+        } else if (action === "cal" && targetPlant) {
+          downloadCalendarReminder(targetPlant.name, btn.dataset.next);
+        } else if (action === "repot") {
+          state.plants = state.plants.map((p) =>
+            p.id === id ? { ...p, lastRepotted: todayStr() } : p
+          );
+          saveState();
+          renderPlants();
+          showToast("오늘 분갈이 날짜를 기록했어요 🪴");
+        } else if (action === "delete") {
+          state.plants = state.plants.filter((p) => p.id !== id);
+          saveState();
+          renderPlants();
+          showToast("목록에서 삭제했어요");
+        }
+      });
+
+      document.getElementById("plantSearch").addEventListener("input", (e) => {
+        renderSearchResults(e.target.value);
+      });
+
+      document.getElementById("toggleAllBtn").addEventListener("click", () => {
+        showAllPlants = !showAllPlants;
+        renderSearchResults(document.getElementById("plantSearch").value);
+      });
+
+      document.getElementById("addPlantBtn").addEventListener("click", () => {
+        const nameInput = document.getElementById("plantName");
+        const daysInput = document.getElementById("baseDays");
+        const name = nameInput.value.trim();
+        const baseDays = Number(daysInput.value);
+
+        if (!name || !baseDays || baseDays < 1) {
+          showToast("식물을 고르거나 이름과 기본 주기를 입력해 주세요");
+          return;
+        }
+
+        const dbMatch = selectedPlantInfo && selectedPlantInfo.name === name
+          ? selectedPlantInfo
+          : PLANT_DB.find((p) => p.name === name);
+
+        state.plants.unshift({
+          id: Date.now(),
+          name,
+          baseDays,
+          repot: dbMatch ? dbMatch.repot : "1~2년마다 (봄/가을 권장)",
+          trait: dbMatch ? dbMatch.trait : "직접 등록한 식물입니다. 겉흙이 마른 뒤 물을 주세요.",
+          lastWatered: todayStr(),
+          lastRepotted: null
+        });
+
+        nameInput.value = "";
+        daysInput.value = "";
+        document.getElementById("plantSearch").value = "";
+        document.getElementById("selectedPreview").classList.remove("show");
+        selectedPlantInfo = null;
+        saveState();
+        renderSearchResults("");
+        renderPlants();
+        showToast(`${name}을(를) 목록에 추가했어요 🌱`);
+      });
+    }
+
+    bindEvents();
+    renderEnvButtons();
+    renderSearchResults("");
+    renderPlants();
+  </script>
+</body>
+</html>
